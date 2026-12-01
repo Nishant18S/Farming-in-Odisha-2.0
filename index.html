@@ -321,6 +321,13 @@ footer a:hover{color:#fff}
 .fcontact li{display:flex;gap:12px;align-items:flex-start;line-height:1.55;overflow-wrap:anywhere}
 .fcontact i{font-style:normal;flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;color:#ffb35c}
 .fcontact b{color:#fff}
+.fvis{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e3f2e6;font-variant-numeric:tabular-nums}
+.fvis[hidden]{display:none}
+.fvis-row{flex-basis:100%;display:flex;justify-content:center;margin-top:6px}
+.fvis-row:has(.fvis[hidden]){display:none}
+.fvis .i{width:15px;height:15px}
+.fvis b{color:#fff;font-weight:700}
+.fvis-sep{opacity:.5;margin:0 2px}
 .fbot{border-top:1px solid rgba(255,255,255,.16);margin-top:38px;padding-top:18px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:.8rem;color:#9fc3a7}
 /* registration */
 button.btn{font-family:inherit}
@@ -682,6 +689,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+ <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
  <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></symbol>
  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
@@ -1053,7 +1061,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
     </ul>
    </div>
   </div>
-  <div class="fbot"><span>© <span id="yr">2026</span> Farming in Odisha 2.0 · Maruti Media &amp; UCCIL. All rights reserved.</span><span>Venue: The Utkal Chamber of Commerce &amp; Industry Ltd., Bhubaneswar</span></div>
+  <div class="fbot"><span>© <span id="yr">2026</span> Farming in Odisha 2.0 · Maruti Media &amp; UCCIL. All rights reserved.</span><span>Venue: The Utkal Chamber of Commerce &amp; Industry Ltd., Bhubaneswar</span><div class="fvis-row"><span class="fvis" id="fvis" hidden title=""><svg class="i"><use href="#i-eye"/></svg><b id="fvisN">0</b> visitors<span class="fvis-sep">·</span><span id="fvisV">0</span> visits</span></div></div>
  </div>
 </footer>
 
@@ -1416,6 +1424,33 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
  loadCounts();setInterval(function(){if(!document.hidden)loadCounts()},60000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)loadCounts()});
  $('#yr').textContent=new Date().getFullYear();
+
+ // ---------- page visitor counter (footer) ----------
+ // Unique visitors = each browser counted once; visits = once per browser session; bots are skipped.
+ (function trackVisit(){
+  if(!REG_URL||REG_URL.indexOf('PASTE')===0||REG_URL.charAt(0)==='/')return;
+  var ua=navigator.userAgent||'';
+  var bot=navigator.webdriver||/bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|whatsapp/i.test(ua);
+  var vid='',isNew=false,newSession=false;
+  try{vid=localStorage.getItem('fio_vid')||''}catch(e){}
+  if(!/^[a-z0-9]{12,40}$/.test(vid)){
+   isNew=true;
+   vid=(window.crypto&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):(Math.random().toString(36).slice(2)+Date.now().toString(36)+Math.random().toString(36).slice(2))).toLowerCase().slice(0,32);
+   try{localStorage.setItem('fio_vid',vid)}catch(e){}
+  }
+  try{if(!sessionStorage.getItem('fio_seen')){sessionStorage.setItem('fio_seen','1');newSession=true}}catch(e){newSession=true}
+  var count=!bot&&(isNew||newSession);
+  var device=(/Mobi|Android|iPhone/i.test(ua)?'Mobile':/iPad|Tablet/i.test(ua)?'Tablet':'Desktop')+' · '+(/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Other');
+  var ref='';try{ref=document.referrer?new URL(document.referrer).hostname:''}catch(e){}
+  if(ref===location.hostname)ref='';
+  var url=REG_URL+(REG_URL.indexOf('?')>-1?'&':'?')+'action=visit&vid='+vid+'&new='+(isNew?1:0)+'&count='+(count?1:0)+'&d='+encodeURIComponent(device)+'&r='+encodeURIComponent(ref||'Direct');
+  fetch(url,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+   if(!j||!j.ok)return;
+   var box=$('#fvis');box.hidden=false;
+   animateNum($('#fvisN'),+j.visitors||0);animateNum($('#fvisV'),+j.visits||0);
+   box.title=(+j.today||0).toLocaleString('en-IN')+' visits today';
+  }).catch(function(){});
+ })();
 })();
 </script>
 </body>
