@@ -493,7 +493,6 @@ body.modal-open{overflow:hidden}
 .cat input:checked+span:after{content:"";position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;background:var(--cc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/11px no-repeat}
 .cat input:focus-visible+span{outline:3px solid rgba(21,128,61,.35);outline-offset:2px}
 .cat.c-guest>span{--cc:var(--ind)}.cat.c-startup>span{--cc:var(--or)}
-#regCats .cat-grid{grid-template-columns:1fr}
 .cat>span>span{display:flex;flex-direction:column;gap:2px}
 .cats.bad .cat>span{border-color:#fca5a5}
 .prev-pass{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--bg2);font-size:.84rem;color:var(--gd)}
@@ -809,7 +808,12 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
  <div class="regstats card reveal" id="regStats" hidden aria-live="polite">
   <div class="rs-h">
    <div><span class="rs-live"><i></i>Live</span><h2>Registered so far</h2></div>
-   <div class="rs-total"><b id="rsTotal">0</b><span>startup participants registered</span></div>
+   <div class="rs-total"><b id="rsTotal">0</b><span>people registered</span></div>
+  </div>
+  <div class="rs-grid">
+   <div class="rs c-guest"><span class="ic"><svg class="i"><use href="#i-star"/></svg></span><b data-rc="Guest">0</b><span>Guests</span><span class="bar"><i data-rb="Guest"></i></span></div>
+   <div class="rs c-visitor"><span class="ic"><svg class="i"><use href="#i-users"/></svg></span><b data-rc="Visitor">0</b><span>Visitors</span><span class="bar"><i data-rb="Visitor"></i></span></div>
+   <div class="rs c-startup"><span class="ic"><svg class="i"><use href="#i-rocket"/></svg></span><b data-rc="Startup">0</b><span>Startups</span><span class="bar"><i data-rb="Startup"></i></span></div>
   </div>
   <p class="rs-note" id="rsNote">Counts update automatically.</p>
  </div>
@@ -1028,7 +1032,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
    <div class="freg-txt">
     <span class="flabel">Limited seats · Free to attend</span>
     <strong>Reserve your place at Farming in Odisha 2.0</strong>
-    <p>Join farmers, agri-entrepreneurs and experts at UCCIL, Bhubaneswar on 11 &amp; 12 December 2026. Up to 2 participants per startup registration.</p>
+    <p>Join farmers, agri-entrepreneurs and experts at UCCIL, Bhubaneswar on 11 &amp; 12 December 2026. Up to 2 visitors per registration.</p>
     <span class="freg-note"><span class="dot"></span><span id="regFootNote">Registration open</span></span>
    </div>
    <div class="freg-act">
@@ -1088,14 +1092,16 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
    <fieldset class="cats" id="regCats">
     <legend>Register as<span class="req">*</span></legend>
     <div class="cat-grid">
-     <label class="cat c-startup"><input type="radio" name="category" value="Startup" required checked><span><svg class="i"><use href="#i-rocket"/></svg><span><b>Startup</b><small>Agri startups &amp; entrepreneurs</small><em class="cat-n" data-cn="Startup"></em></span></span></label>
+     <label class="cat c-guest"><input type="radio" name="category" value="Guest" required><span><svg class="i"><use href="#i-star"/></svg><span><b>Guest</b><small>Invited guests, speakers &amp; dignitaries</small><em class="cat-n" data-cn="Guest"></em></span></span></label>
+     <label class="cat c-visitor"><input type="radio" name="category" value="Visitor"><span><svg class="i"><use href="#i-users"/></svg><span><b>Visitor</b><small>Farmers, students &amp; the public</small><em class="cat-n" data-cn="Visitor"></em></span></span></label>
+     <label class="cat c-startup"><input type="radio" name="category" value="Startup"><span><svg class="i"><use href="#i-rocket"/></svg><span><b>Startup</b><small>Agri startups &amp; entrepreneurs</small><em class="cat-n" data-cn="Startup"></em></span></span></label>
     </div>
    </fieldset>
    <div class="fld full"><label for="rEmail">Email ID<span class="req">*</span></label><div class="wrap"><svg class="i"><use href="#i-mail"/></svg><input id="rEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@company.com" required></div></div>
    <div class="fld full"><label for="rOrg"><span id="rOrgLabel">Organisation name</span><span class="req" id="rOrgReq">*</span><em id="rOrgOpt" hidden>optional</em></label><div class="wrap"><svg class="i"><use href="#i-building"/></svg><input id="rOrg" name="org" type="text" autocomplete="organization" placeholder="Your organisation" required></div></div>
-   <div class="fld"><label for="rV1">Participant 1 name<span class="req">*</span></label><div class="wrap"><svg class="i"><use href="#i-user"/></svg><input id="rV1" name="visitor1" type="text" autocomplete="name" placeholder="Full name" required></div></div>
-   <div class="fld"><label for="rV2">Participant 2 name<em>optional</em></label><div class="wrap"><svg class="i"><use href="#i-user"/></svg><input id="rV2" name="visitor2" type="text" placeholder="Full name"></div></div>
-   <div class="hint">Maximum 2 participants per registration.</div>
+   <div class="fld"><label for="rV1">Visitor 1 name<span class="req">*</span></label><div class="wrap"><svg class="i"><use href="#i-user"/></svg><input id="rV1" name="visitor1" type="text" autocomplete="name" placeholder="Full name" required></div></div>
+   <div class="fld"><label for="rV2">Visitor 2 name<em>optional</em></label><div class="wrap"><svg class="i"><use href="#i-user"/></svg><input id="rV2" name="visitor2" type="text" placeholder="Full name"></div></div>
+   <div class="hint">Maximum 2 visitors per registration.</div>
    <div class="fld full"><label for="rMob">Mobile number<em>optional</em></label><div class="wrap"><svg class="i"><use href="#i-phone"/></svg><input id="rMob" name="mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="10-digit mobile number"></div></div>
    <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
    <div id="regMsg" role="alert"></div>
@@ -1209,7 +1215,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
   if(isClosed()){closeRegistration();return}
   if(rf.website.value)return; // spam trap
   var cat=$('input[name=category]:checked',rf);
-  if(!cat){$('#regCats').classList.add('bad');regErr('Please choose Startup to register.');$('input[name=category]',rf).focus();return}
+  if(!cat){$('#regCats').classList.add('bad');regErr('Choose whether you are registering as a Guest, Visitor or Startup.');$('input[name=category]',rf).focus();return}
   if(!rf.checkValidity()){rf.reportValidity();return}
   var mob=rf.mobile.value.replace(/\D/g,'');
   if(mob.length===12&&mob.slice(0,2)==='91')mob=mob.slice(2);
@@ -1230,11 +1236,10 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
   Startup:{label:'Startup name',ph:'Your startup or company',req:true}
  };
  function syncCategory(){
-  var only=$('input[name=category][value=Startup]',rf);if(only&&!$('input[name=category]:checked',rf))only.checked=true; // Startup is the only category
-  var c=$('input[name=category]:checked',rf),cfg=ORG_BY_CAT[c?c.value:'Startup']||ORG_BY_CAT.Startup;
+  var c=$('input[name=category]:checked',rf),cfg=ORG_BY_CAT[c?c.value:'Guest']||ORG_BY_CAT.Guest;
   $('#rOrgLabel').textContent=c?cfg.label:'Organisation name';rf.org.placeholder=c?cfg.ph:'Your organisation';
   rf.org.required=!c||cfg.req;$('#rOrgReq').hidden=!rf.org.required;$('#rOrgOpt').hidden=rf.org.required;
-  if(c){$('#regCats').classList.remove('bad');if(rmsg.textContent.indexOf('choose Startup')>-1)rmsg.textContent=''}
+  if(c){$('#regCats').classList.remove('bad');if(rmsg.textContent.indexOf('Guest, Visitor or Startup')>-1)rmsg.textContent=''}
  }
  $$('input[name=category]',rf).forEach(function(r){r.addEventListener('change',syncCategory)});
  syncCategory();
@@ -1353,7 +1358,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
     dl.addEventListener('click',function(){downloadImg(img)});cap.appendChild(dl);fig.appendChild(cap);
     box.appendChild(fig);var pi=new Image();pi.src=url;pi.alt='';pr.appendChild(pi)});
    var many=passList(r).length>1;$('#passDl').hidden=!many;$('#passDl span').textContent='Download both passes';
-   $('#passLead').textContent=many?'One pass has been created for each participant, with their own name and QR code. Each person shows their own pass at the registration desk.':'Here is your entry pass. Download it or take a screenshot, and show the QR code at the registration desk.';
+   $('#passLead').textContent=many?'One pass has been created for each visitor, with their own name and QR code. Each person shows their own pass at the registration desk.':'Here is your entry pass. Download it or take a screenshot, and show the QR code at the registration desk.';
   })}
  $('#passDl').addEventListener('click',function(){
   $$('#passes img').forEach(function(img,i){setTimeout(function(){downloadImg(img)},i*500)})});
@@ -1400,10 +1405,12 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
  function paintCounts(){
   var box=$('#regStats');if(!box)return;box.hidden=false;
   if(!rcShown){rcShown=true;box.classList.add('in')}
-  var st=RC.byCategory.Startup||0; // only startups are shown on the site
-  animateNum($('#rsTotal'),st);
-  var cn=$('[data-cn="Startup"]');if(cn)cn.textContent=st?st.toLocaleString('en-IN')+' registered':'';
-  $('#rsNote').textContent=st?'Updated '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})+' · refreshes every minute':'Be the first to register!';
+  var max=Math.max(1,RC.byCategory.Guest||0,RC.byCategory.Visitor||0,RC.byCategory.Startup||0);
+  animateNum($('#rsTotal'),RC.total||0);
+  ['Guest','Visitor','Startup'].forEach(function(c){var n=RC.byCategory[c]||0;
+   animateNum($('[data-rc="'+c+'"]'),n);$('[data-rb="'+c+'"]').style.width=Math.max(n?6:0,n/max*100)+'%';
+   var cn=$('[data-cn="'+c+'"]');if(cn)cn.textContent=n?n.toLocaleString('en-IN')+' registered':''});
+  $('#rsNote').textContent=RC.total?'Updated '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})+' · refreshes every minute':'Be the first to register!';
  }
  function loadCounts(){
   if(!REG_URL||REG_URL.indexOf('PASTE')===0||REG_URL.charAt(0)==='/')return;
