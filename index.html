@@ -797,7 +797,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
    <div class="cd"><b data-u="m">0</b><span>Mins</span></div>
    <div class="cd"><b data-u="s">0</b><span>Secs</span></div>
   </div>
-  <div><h2 id="regCloseTitle">Registration closes in</h2><p id="regCloseSub">Closes 9 Dec 2026, 10:00 AM · 48 hours before the event</p></div>
+  <div><h2 id="regCloseTitle">Registration closes in</h2><p id="regCloseSub">Closes 12 Dec 2026, 11:59 PM · on the last night of the event</p></div>
   <div class="count reg-count" style="margin:0" id="cd2" aria-live="off">
    <div class="cd"><b data-u="d">0</b><span>Days</span></div>
    <div class="cd"><b data-u="h">0</b><span>Hours</span></div>
@@ -1124,7 +1124,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
   <div class="reg-ok reg-shut" id="regClosed" hidden>
    <div class="tick"><svg class="i"><use href="#i-clock"/></svg></div>
    <h3>Registration is closed</h3>
-   <p>Registration closed 48 hours before the event. For any query, please call +91 94370 03344.</p>
+   <p>Registration has closed. For any query, please call +91 94370 03344.</p>
    <button type="button" class="btn btn-ghost" data-close>Close</button>
   </div>
  </div>
@@ -1181,7 +1181,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
  }else{els.forEach(function(e){e.classList.add('in');var c=e.querySelector('[data-n]');if(c)c.textContent=c.dataset.n})}
  // countdown (IST)
  var target=new Date('2026-12-11T10:00:00+05:30').getTime(),cd=$('#cd');
- function tick(){var d=target-Date.now();if(d<0){cd.parentNode.innerHTML='<div><h2>The conclave is under way</h2><p>11 &amp; 12 December 2026 · UCCIL, Bhubaneswar</p></div>';clearInterval(iv);return}
+ function tick(){var d=target-Date.now();if(d<0){cd.previousElementSibling.innerHTML='<h2>The conclave is under way</h2><p>11 &amp; 12 December 2026 · UCCIL, Bhubaneswar</p>';cd.innerHTML='<div class="reg-closed-badge" style="background:#e6f2da;color:#15803d">Live now</div>';clearInterval(iv);return}
   var v={d:Math.floor(d/864e5),h:Math.floor(d%864e5/36e5),m:Math.floor(d%36e5/6e4),s:Math.floor(d%6e4/1e3)};
   for(var k in v){$('[data-u='+k+']',cd).textContent=String(v[k]).padStart(2,'0')}}
  var iv=setInterval(tick,1000);tick();
@@ -1367,8 +1367,8 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
  $('#passAnother').addEventListener('click',function(){if(isClosed()){closeRegistration();return}rok.hidden=true;rf.hidden=false;$('#prevPass').hidden=true;rmsg.textContent='';$('input[name=category]',rf).focus()});
  $('#prevShow').addEventListener('click',function(){var s=loadPass();if(s)showPass(s)});
 
- // registration deadline: closes automatically 48 hours before the event starts
- var REG_CLOSE=target-48*36e5,regIsClosed=false,regIv,cd2=$('#cd2'),rcl=$('#regClosed');
+ // registration deadline: closes on 12 Dec 2026, 11:59 PM IST (last night of the event)
+ var REG_CLOSE=new Date('2026-12-12T23:59:59+05:30').getTime(),regIsClosed=false,regIv,cd2=$('#cd2'),rcl=$('#regClosed');
  function isClosed(){return Date.now()>=REG_CLOSE}
  function pad2(x){return String(x).padStart(2,'0')}
  function closeRegistration(){
@@ -1381,7 +1381,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
   if(note){note.textContent='Registration closed';if(note.previousElementSibling)note.previousElementSibling.className='dot off'}
   if(left)left.textContent='Registration closed';
   if(rt)rt.textContent='Registration closed';
-  if(rs)rs.textContent='Closed on 9 Dec 2026, 10:00 AM. For queries call +91 94370 03344.';
+  if(rs)rs.textContent='Closed on 12 Dec 2026, 11:59 PM. For queries call +91 94370 03344.';
   if(cd2)cd2.innerHTML='<div class="reg-closed-badge">Registration closed</div>';
   if(reg.classList.contains('open')&&rok.hidden){rf.hidden=true;if(rcl)rcl.hidden=false}
  }
