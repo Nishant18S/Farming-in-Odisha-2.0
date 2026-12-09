@@ -411,6 +411,13 @@ body.modal-open{overflow:hidden}
 .btn.btn-reg.closed,.btn.btn-reg.closed:hover,.nav-links .btn.btn-reg.closed:hover{background:#9aa8a0;color:#fff;box-shadow:none;animation:none;transform:none;cursor:not-allowed}
 .btn.btn-reg.closed:after{display:none}
 .reg-fab.closed{display:none!important}
+/* extended badge */
+.ext-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#fff4e5;color:#b45309;border:1px solid #f7d9a8;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.ext-badge .i{width:13px;height:13px}
+.ext-note{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:#fff4e5;border:1px solid #f7d9a8;color:#8a4a06;font-size:.84rem;font-weight:600}
+.ext-note .i{flex:none;width:18px;height:18px}
+.ext-note[hidden]{display:none}
+.hero-ext{margin-bottom:2px}.ext-badge[hidden]{display:none}
 /* footer register banner */
 .freg{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin:8px 0 42px;padding:28px 32px;border-radius:24px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.04))}
 .freg:before{content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;background:var(--or);opacity:.14;pointer-events:none}
@@ -771,8 +778,9 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
    <div class="logos reveal" style="--d:.34s"><span>Organised by</span><div class="chip"><img src="assets/maruti-media-logo.png" data-fb="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSXQ0gI7t1miHhsIx_Jcse8Wc_d4XdOFTk28l2nxdfkpLo2RtZEID_JKBo&amp;s=10" onerror="fb(this)" alt="Maruti Media, 25 years of excellence"><i></i><span>In association with</span><img class="u" src="assets/uccil-logo.png" data-fb="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS1Rj42PxJ5BIZW9cMZ3ZaI0g2SHQzc-moxuUUpID4r7b6EhEyosHA4mLn-&amp;s=10" onerror="fb(this)" alt="The Utkal Chamber of Commerce &amp; Industry Ltd. (UCCIL)"></div></div>
    <div class="cta reveal" style="--d:.42s">
     <div class="cta-main">
+     <span class="ext-badge hero-ext" id="extBadge"><svg class="i"><use href="#i-clock"/></svg>Registration extended till 12 Dec</span>
      <button type="button" class="btn btn-reg btn-lg" data-reg>Register now <svg class="i arr"><use href="#i-arrow"/></svg></button>
-     <span class="reg-note"><span class="dot"></span><span id="regNote">Registration open</span></span>
+     <span class="reg-note"><span class="dot"></span><span id="regNote">Registration extended</span></span>
     </div>
     <div class="cta-sub">
      <a class="btn btn-ghost" href="#schedule">View schedule <svg class="i"><use href="#i-arrow"/></svg></a>
@@ -797,7 +805,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
    <div class="cd"><b data-u="m">0</b><span>Mins</span></div>
    <div class="cd"><b data-u="s">0</b><span>Secs</span></div>
   </div>
-  <div><h2 id="regCloseTitle">Registration closes in</h2><p id="regCloseSub">Closes 12 Dec 2026, 11:59 PM · on the last night of the event</p></div>
+  <div><h2 id="regCloseTitle">Registration extended! Closes in</h2><p id="regCloseSub">Deadline extended to 12 Dec 2026, 11:59 PM · register before it ends</p></div>
   <div class="count reg-count" style="margin:0" id="cd2" aria-live="off">
    <div class="cd"><b data-u="d">0</b><span>Days</span></div>
    <div class="cd"><b data-u="h">0</b><span>Hours</span></div>
@@ -1030,10 +1038,10 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
   <!-- footer register banner -->
   <div class="freg">
    <div class="freg-txt">
-    <span class="flabel">Limited seats · Free to attend</span>
+    <span class="flabel">Registration extended · Free to attend</span>
     <strong>Reserve your place at Farming in Odisha 2.0</strong>
     <p>Join farmers, agri-entrepreneurs and experts at UCCIL, Bhubaneswar on 11 &amp; 12 December 2026. Up to 2 visitors per registration.</p>
-    <span class="freg-note"><span class="dot"></span><span id="regFootNote">Registration open</span></span>
+    <span class="freg-note"><span class="dot"></span><span id="regFootNote">Registration extended</span></span>
    </div>
    <div class="freg-act">
     <button type="button" class="btn btn-reg btn-lg" data-reg>Register now <svg class="i arr"><use href="#i-arrow"/></svg></button>
@@ -1066,7 +1074,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
 </footer>
 
 <div class="mbar" id="mbar" role="region" aria-label="Registration">
- <div class="mbar-info"><b>11 &amp; 12 Dec · UCCIL</b><small><span class="dot"></span><span id="mbarNote">Registration open</span></small></div>
+ <div class="mbar-info"><b>11 &amp; 12 Dec · UCCIL</b><small><span class="dot"></span><span id="mbarNote">Registration extended</span></small></div>
  <button type="button" class="btn btn-reg" data-reg>Register now <svg class="i arr"><use href="#i-arrow"/></svg></button>
 </div>
 
@@ -1085,9 +1093,10 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
   <button type="button" class="reg-x" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
   <div class="reg-head">
    <h3 id="regTitle">Register for Farming in Odisha 2.0</h3>
-   <p><span><svg class="i"><use href="#i-cal"/></svg>11 &amp; 12 Dec 2026</span><span><svg class="i"><use href="#i-pin"/></svg>UCCIL, Bhubaneswar</span><span><svg class="i"><use href="#i-clock"/></svg><span id="regLeft">Registration open</span></span></p>
+   <p><span><svg class="i"><use href="#i-cal"/></svg>11 &amp; 12 Dec 2026</span><span><svg class="i"><use href="#i-pin"/></svg>UCCIL, Bhubaneswar</span><span><svg class="i"><use href="#i-clock"/></svg><span id="regLeft">Registration extended</span></span></p>
   </div>
   <form id="regForm" novalidate>
+   <div class="ext-note" id="extNote"><svg class="i"><use href="#i-clock"/></svg><span>Good news: registration has been extended till <b>12 Dec 2026, 11:59 PM</b>.</span></div>
    <div class="prev-pass" id="prevPass" hidden><span>You already registered on this device · <b id="prevId"></b></span><button type="button" class="linkbtn" id="prevShow">View my pass</button></div>
    <fieldset class="cats" id="regCats">
     <legend>Register as<span class="req">*</span></legend>
@@ -1383,6 +1392,7 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
   if(rt)rt.textContent='Registration closed';
   if(rs)rs.textContent='Closed on 12 Dec 2026, 11:59 PM. For queries call +91 94370 03344.';
   if(cd2)cd2.innerHTML='<div class="reg-closed-badge">Registration closed</div>';
+  var eb=$('#extBadge'),en=$('#extNote');if(eb)eb.hidden=true;if(en)en.hidden=true;
   if(reg.classList.contains('open')&&rok.hidden){rf.hidden=true;if(rcl)rcl.hidden=false}
  }
  function regTick(){
@@ -1392,10 +1402,10 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
   var v={d:Math.floor(d/864e5),h:Math.floor(d%864e5/36e5),m:Math.floor(d%36e5/6e4),s:Math.floor(d%6e4/1e3)};
   if(cd2)for(var k in v){var el=$('[data-u='+k+']',cd2);if(el)el.textContent=pad2(v[k])}
   var txt=v.d+'d '+pad2(v.h)+'h '+pad2(v.m)+'m '+pad2(v.s)+'s',note=$('#regNote'),left=$('#regLeft'),fnote=$('#regFootNote');
-  if(fnote)fnote.textContent='Registration open · closes in '+txt;
-  var mnote=$('#mbarNote');if(mnote)mnote.textContent='Closes in '+(v.d?v.d+'d ':'')+pad2(v.h)+'h '+pad2(v.m)+'m '+pad2(v.s)+'s';
-  if(note)note.textContent='Registration open · closes in '+txt;
-  if(left)left.textContent='Closes in '+txt;
+  if(fnote)fnote.textContent='Registration extended · closes in '+txt;
+  var mnote=$('#mbarNote');if(mnote)mnote.textContent='Extended · closes in '+(v.d?v.d+'d ':'')+pad2(v.h)+'h '+pad2(v.m)+'m '+pad2(v.s)+'s';
+  if(note)note.textContent='Registration extended · closes in '+txt;
+  if(left)left.textContent='Extended · closes in '+txt;
  }
  regTick();regIv=setInterval(regTick,1000);
 
