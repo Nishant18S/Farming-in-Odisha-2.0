@@ -1,31 +1,35 @@
 #!/usr/bin/env python3
 """
-Farming in Odisha 2.0 - build all Startup passes into ONE PDF (one pass per page).
+Farming in Odisha 2.0 - build all passes into ONE PDF (one pass per page).
+
+Every page uses the approved design artwork (assets/pass-template.png) and only
+the personal details are drawn on top: category, name, organisation, QR code,
+pass code and "Pass x of y".
 
 SETUP (once):
-    pip install reportlab qrcode pillow
+    pip install reportlab qrcode pillow numpy
 
 RUN (pick one):
-    # A) straight from your Google Sheet through the Apps Script (needs the small
-    #    "passes" addition in apps-script-addition.gs, deployed as a new version)
+    # A) straight from your Google Sheet through the Apps Script
     python make_startup_passes.py --pin "YOUR_DESK_PIN"
 
     # B) from a CSV downloaded from the Registrations tab
-    #    (Google Sheet -> File -> Download -> Comma-separated values)
     python make_startup_passes.py --csv Registrations.csv
 
 OPTIONS:
     --category Startup      which category to print (Guest / Visitor / Startup)
     --out startup-passes.pdf
-    --assets ./assets       folder with the website assets (logos, hero image, Anton font)
+    --assets ./assets       folder holding pass-template.png and fonts/
     --url https://script.google.com/macros/s/XXXX/exec
                             only needed if config.js is not next to this script
 
-Put this file in the same folder as index.html (so config.js and assets/ are found)
-and the passes will use the same artwork as the website.
-Every visitor gets their own page (a registration with 2 visitors makes 2 pages).
+Folder layout expected next to this script:
+    make_startup_passes.py
+    assets/pass-template.png
+    assets/fonts/Poppins-Bold.ttf, Poppins-Medium.ttf, Poppins-Regular.ttf
 """
 import argparse
+import colorsys
 import csv
 import json
 import os
@@ -35,6 +39,7 @@ import urllib.parse
 import urllib.request
 
 try:
+    import numpy as np
     import qrcode
     from PIL import Image
     from reportlab.lib.utils import ImageReader
@@ -42,12 +47,23 @@ try:
     from reportlab.pdfbase.ttfonts import TTFont
     from reportlab.pdfgen import canvas as rl_canvas
 except ImportError:
-    sys.exit("Missing libraries. Run:  pip install reportlab qrcode pillow")
+    sys.exit("Missing libraries. Run:  pip install reportlab qrcode pillow numpy")
 
-W, H = 600, 1100  # page size in points (same proportions as the website pass)
+# The design is laid out on a 1024 x 1536 px grid. All coordinates below use
+# that grid (y measured from the TOP, like an image); the page is half that size.
+PX_W, PX_H = 1024, 1536
+SCALE = 0.5
+PAGE_W, PAGE_H = PX_W * SCALE, PX_H * SCALE
+CX = PX_W / 2
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CAT_COLOR = {"Guest": "#2e2a7a", "Visitor": "#0b6b2e", "Startup": "#ea7a00"}
-G, GD, NAVY, LG = "#0b6b2e", "#0b4d24", "#2e2a7a", "#a6cf5a"
+INK = "#031f08"        # name colour
+GREY = "#4b4b4b"       # organisation / note colour
+PILL = "#0e3f13"       # pass-code pill
+LIME = "#a5d30d"       # QR corner brackets
+SEP = "#1f8a2a"        # small green separators
+QR_INK = "#0a3d12"
 
 
 # ----------------------------------------------------------------- data loading
@@ -98,59 +114,30 @@ def from_server(url, pin, category):
         if err == "invalid_code":
             hint = "The Apps Script does not have the 'passes' addition yet. Add apps-script-addition.gs and deploy a New version."
         sys.exit(f"Server said: {err}. {hint} {d.get('message', '')}")
-    return d.get("items", [])
+    return passes_from_rows(d.get("items", []), category)
 
 
-# ----------------------------------------------------------------- drawing helpers
-def hexc(c, h):
+# ----------------------------------------------------------------- helpers
+def hexc(h):
     h = h.lstrip("#")
     return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
 
 
-class Art:
-    def __init__(self, assets):
-        self.assets = assets
-        self.photo = self._img("brochure-cover-hero.jpg")
-        self.maruti = self._img("maruti-media-logo.png")
-        self.uccil = self._img("uccil-logo.png")
-        self.title_font = "Helvetica-Bold"
-        ttf = os.path.join(assets, "fonts", "Anton-Regular.ttf")
-        if os.path.exists(ttf):
-            pdfmetrics.registerFont(TTFont("PassTitle", ttf))
-            self.title_font = "PassTitle"
-        self._photo_crop = None
-
-    def _img(self, name):
-        p = os.path.join(self.assets, name)
-        try:
-            return Image.open(p).convert("RGB") if name.endswith(".jpg") else Image.open(p).convert("RGBA")
-        except Exception:
-            return None
-
-    def photo_band(self, ph):
-        if self._photo_crop is None and self.photo:
-            im = self.photo
-            sh = im.width * ph / W
-            sy = min(im.height - sh, im.height * 0.6)
-            self._photo_crop = im.crop((0, int(sy), im.width, int(sy + sh)))
-        return self._photo_crop
-
-
-def text_w(c, s, font, size):
+def text_w(s, font, size):
     return pdfmetrics.stringWidth(s, font, size)
 
 
-def fit(c, s, font, size, max_w):
-    while size > 9 and text_w(c, s, font, size) > max_w:
+def fit(s, font, size, max_w, min_size=18):
+    while size > min_size and text_w(s, font, size) > max_w:
         size -= 0.5
     return size
 
 
-def wrap(c, text, font, size, max_w, max_lines):
+def wrap(text, font, size, max_w, max_lines):
     words, lines, cur = text.split(), [], ""
     for w in words:
         t = f"{cur} {w}".strip()
-        if text_w(c, t, font, size) <= max_w or not cur:
+        if text_w(t, font, size) <= max_w or not cur:
             cur = t
         else:
             lines.append(cur)
@@ -160,168 +147,233 @@ def wrap(c, text, font, size, max_w, max_lines):
     if len(lines) > max_lines:
         lines = lines[:max_lines]
         l = lines[-1]
-        while l and text_w(c, l + "…", font, size) > max_w:
+        while l and text_w(l + "…", font, size) > max_w:
             l = l[:-1]
         lines[-1] = l + "…"
     return lines
 
 
-def gradient_rect(c, x, y, w, h, c_bottom, c_top):
-    """Vertical gradient inside a rectangle (PDF coords, y = bottom edge)."""
+class Art:
+    """Loads the template artwork and fonts once."""
+
+    def __init__(self, assets):
+        self.assets = assets
+        tpl = os.path.join(assets, "pass-template.png")
+        if not os.path.exists(tpl):
+            sys.exit(f"Template not found: {tpl}\nPut pass-template.png inside the assets folder (or use --assets).")
+        self.template = Image.open(tpl).convert("RGB")
+        if self.template.size != (PX_W, PX_H):
+            self.template = self.template.resize((PX_W, PX_H), Image.LANCZOS)
+        self._cache = {}
+
+        fdir = os.path.join(assets, "fonts")
+        self.f_bold = self._font("PassBold", os.path.join(fdir, "Poppins-Bold.ttf"), "Helvetica-Bold")
+        self.f_med = self._font("PassMed", os.path.join(fdir, "Poppins-Medium.ttf"), "Helvetica")
+        self.f_reg = self._font("PassReg", os.path.join(fdir, "Poppins-Regular.ttf"), "Helvetica")
+        if self.f_bold == "Helvetica-Bold":
+            print("Note: Poppins fonts not found in assets/fonts - using Helvetica instead.")
+
+    @staticmethod
+    def _font(name, path, fallback):
+        if os.path.exists(path):
+            try:
+                pdfmetrics.registerFont(TTFont(name, path))
+                return name
+            except Exception:
+                pass
+        return fallback
+
+    def background(self, category):
+        """Startup uses the artwork untouched. Guest / Visitor get the orange
+        swoosh recoloured and the badge re-labelled by draw_category_badge()."""
+        if category == "Startup":
+            key = "Startup"
+        else:
+            key = category
+        if key in self._cache:
+            return self._cache[key]
+        img = self.template
+        if category != "Startup":
+            img = recolour_orange(img, CAT_COLOR.get(category, "#0b6b2e"))
+        self._cache[key] = ImageReader(img)
+        return self._cache[key]
+
+
+def recolour_orange(img, target_hex):
+    """Shift orange pixels in the badge band to the category colour."""
+    top, bottom = 600, 790
+    arr = np.array(img).astype(np.float32) / 255.0
+    band = arr[top:bottom]
+    r, g, b = band[..., 0], band[..., 1], band[..., 2]
+    mx, mn = band.max(-1), band.min(-1)
+    sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    # orange-ish: red dominant, green mid, blue low, saturated
+    mask = (r > g) & (g > b) & (sat > 0.55) & (r > 0.6)
+    th, ts, tv = colorsys.rgb_to_hsv(*hexc(target_hex))
+    out = band.copy()
+    idx = np.argwhere(mask)
+    for y, x in idx:
+        h, s, v = colorsys.rgb_to_hsv(r[y, x], g[y, x], b[y, x])
+        out[y, x] = colorsys.hsv_to_rgb(th, min(1.0, s * ts / 0.9 + 0.0), v * (0.55 + 0.45 * tv) if tv < 0.6 else v)
+    arr[top:bottom] = out
+    return Image.fromarray((arr * 255).clip(0, 255).astype("uint8"))
+
+
+# ----------------------------------------------------------------- drawing
+def draw_category_badge(c, art, category):
+    """Startup badge is already part of the artwork. For other categories the
+    badge interior is repainted with the category colour and label."""
+    if category == "Startup":
+        return
+    col = CAT_COLOR.get(category, "#0b6b2e")
     c.saveState()
-    p = c.beginPath(); p.rect(x, y, w, h); c.clipPath(p, stroke=0, fill=0)
-    try:
-        c.linearGradient(0, y, 0, y + h, (hexc(c, c_bottom), hexc(c, c_top)), extend=False)
-    except Exception:
-        c.setFillColorRGB(*hexc(c, c_top)); c.rect(x, y, w, h, stroke=0, fill=1)
+    x0, x1, y0, y1 = 292, 733, 626, 714
+    c.setFillColorRGB(*hexc(col))
+    c.setStrokeColorRGB(1, 1, 1)
+    c.setLineWidth(3)
+    c.roundRect(x0, PX_H - y1, x1 - x0, y1 - y0, 44, stroke=1, fill=1)
+    label = category.upper()
+    size = 64
+    sp = 3
+    tw = text_w(label, art.f_bold, size) + sp * (len(label) - 1)
+    c.setFillColorRGB(1, 1, 1)
+    t = c.beginText(CX - tw / 2, PX_H - 690)
+    t.setFont(art.f_bold, size)
+    t.setCharSpace(sp)
+    t.textOut(label)
+    t.setCharSpace(0)
+    c.drawText(t)
     c.restoreState()
 
 
-def draw_logo(c, img, x, ytop, h, max_w):
-    """Draw image with top at ytop (web coordinates, y down). Returns drawn width."""
-    if img is None:
-        return 0
-    w = min(max_w, img.width * h / img.height)
-    hh = w * img.height / img.width
-    c.drawImage(ImageReader(img), x, H - (ytop + (h - hh) / 2) - hh, w, hh, mask="auto")
-    return w
-
-
-def draw_pass(c, p, art):
-    Y = lambda y: H - y  # web (y down) -> PDF (y up)
-    col = CAT_COLOR.get(p["category"], G)
-    CX = W / 2
-
-    # page clip: rounded card
+def draw_qr_frame(c):
+    """White card + lime corner brackets, like the design."""
+    bx0, bx1, by0, by1 = 314, 705, 868, 1200
     c.saveState()
-    path = c.beginPath()
-    path.roundRect(0, 0, W, H, 26)
-    c.clipPath(path, stroke=0, fill=0)
     c.setFillColorRGB(1, 1, 1)
-    c.rect(0, 0, W, H, stroke=0, fill=1)
+    c.setFillAlpha(0.92)
+    c.roundRect(bx0, PX_H - by1, bx1 - bx0, by1 - by0, 34, stroke=0, fill=1)
+    c.restoreState()
 
-    # header wash
-    gradient_rect(c, 0, Y(300), W, 300, "#d3e9a9", "#f4f9e4")
+    arm = 62
+    c.saveState()
+    c.setStrokeColorRGB(*hexc(LIME))
+    c.setLineWidth(7)
+    c.setLineCap(1)
+    for (cx0, cy0) in [(bx0, by0), (bx1 - arm, by0), (bx0, by1 - arm), (bx1 - arm, by1 - arm)]:
+        p = c.beginPath()
+        p.rect(cx0 - 6, PX_H - (cy0 + arm) - 6, arm + 12, arm + 12)
+        c.saveState()
+        c.clipPath(p, stroke=0, fill=0)
+        c.roundRect(bx0 + 3, PX_H - by1 + 3, bx1 - bx0 - 6, by1 - by0 - 6, 32, stroke=1, fill=0)
+        c.restoreState()
+    c.restoreState()
 
-    def strip(ytop, h, x1a, x1b):
-        c.setFillColorRGB(*hexc(c, LG)); c.rect(0, Y(ytop + h), W, h, stroke=0, fill=1)
-        c.setFillColorRGB(*hexc(c, GD))
-        pth = c.beginPath(); pth.moveTo(x1a, Y(ytop)); pth.lineTo(W, Y(ytop)); pth.lineTo(W, Y(ytop + h)); pth.lineTo(x1b, Y(ytop + h)); pth.close()
-        c.drawPath(pth, stroke=0, fill=1)
 
-    strip(0, 22, 330, 310)
-
-    # title
-    tf = art.title_font
-    t1 = text_w(c, "Farming in Odisha", tf, 54)
-    t2 = text_w(c, "/2.0", tf, 30)
-    tx = CX - (t1 + 8 + t2) / 2
-    c.setFillColorRGB(*hexc(c, G)); c.setFont(tf, 54); c.drawString(tx, Y(92), "Farming in Odisha")
-    c.setFillColorRGB(*hexc(c, GD)); c.setFont(tf, 30); c.drawString(tx + t1 + 8, Y(92), "/2.0")
-    c.setFillColorRGB(*hexc(c, GD)); c.setFont("Times-Italic", 21)
-    c.drawCentredString(CX, Y(124), "-  a birds' eyeview")
-
-    y = 124 + 34
-    c.setFillColorRGB(*hexc(c, NAVY))
-    s = "WORKSHOPS / SEMINARS FOR AGRICULTURE & AGRI ENTREPRENEURS"
-    c.setFont("Helvetica-Bold", fit(c, s, "Helvetica-Bold", 15, W - 48))
-    c.drawCentredString(CX, Y(y), s)
-
-    # date line: 11th & 12th December 2026 | Bhubaneswar, Odisha
-    y += 30
-    seg = [("11", "b"), ("th", "s"), (" & 12", "b"), ("th", "s"), (" December 2026 ", "b"), ("|", "r"), (" Bhubaneswar, Odisha", "b")]
-    fnt = lambda k: ("Helvetica-Bold", 11) if k == "s" else ("Helvetica-Bold", 19)
-    dw = sum(text_w(c, t, *fnt(k)) for t, k in seg)
-    dx = CX - dw / 2
-    for t, k in seg:
-        f, sz = fnt(k)
-        c.setFont(f, sz)
-        c.setFillColorRGB(*(hexc(c, "#d61f26") if k == "r" else (0.07, 0.07, 0.07)))
-        c.drawString(dx, Y(y - 8 if k == "s" else y), t)
-        dx += text_w(c, t, f, sz)
-
-    # organisers row
-    ly = y + 18
-    mw = min(130, art.maruti.width * 44 / art.maruti.height) if art.maruti else 100
-    uw0 = min(60, art.uccil.width * 48 / art.uccil.height) if art.uccil else 54
-    c.setFont("Helvetica-Bold", 13)
-    full = "The Utkal Chamber of Commerce & Industry Ltd."
-    aw = min(text_w(c, full, "Helvetica-Bold", 13), W - 48 - mw - uw0 - 24)
-    lx = CX - (mw + 12 + uw0 + 12 + aw) / 2
-    if not draw_logo(c, art.maruti, lx, ly, 44, 130):
-        c.setFillColorRGB(*hexc(c, "#f39200")); c.setFont("Helvetica-Bold", 22); c.drawString(lx, Y(ly + 28), "MARUTI")
-        c.setFillColorRGB(*hexc(c, "#7b2d8b")); c.setFont("Helvetica-Bold", 11); c.drawString(lx + 60, Y(ly + 42), "MEDIA")
-    lx += mw + 12
-    if not draw_logo(c, art.uccil, lx, ly - 2, 48, 60):
-        c.setFillColorRGB(*hexc(c, "#c62828")); c.setFont("Helvetica-Bold", 16); c.drawString(lx, Y(ly + 30), "UCCIL")
-    lx += uw0 + 12
-    c.setFillColorRGB(*hexc(c, NAVY)); c.setFont("Helvetica-Bold", 12); c.drawString(lx, Y(ly + 18), "In Association with")
-    c.setFont("Helvetica-Bold", fit(c, full, "Helvetica-Bold", 13, aw)); c.drawString(lx, Y(ly + 36), full)
-
-    # divider
-    dy = 300
-    strip(dy, 12, 250, 232)
-
-    # photo band
-    py, ph = dy + 12, 150
-    band = art.photo_band(ph)
-    if band is not None:
-        c.drawImage(ImageReader(band), 0, Y(py + ph), W, ph)
-    else:
-        c.setFillColorRGB(*hexc(c, "#cfe7f3")); c.rect(0, Y(py + ph * .55), W, ph * .55, stroke=0, fill=1)
-        c.setFillColorRGB(*hexc(c, "#7fb848")); c.rect(0, Y(py + ph), W, ph * .45, stroke=0, fill=1)
-
-    # category band
-    cy = py + ph
-    c.setFillColorRGB(*hexc(c, col)); c.rect(0, Y(cy + 58), W, 58, stroke=0, fill=1)
-    c.setFillColorRGB(1, 1, 1)
-    label = p["category"].upper()
-    # letter-spaced centred label
-    tw = text_w(c, label, art.title_font, 32) + 7 * (len(label) - 1)
-    t = c.beginText(CX - tw / 2, Y(cy + 42)); t.setFont(art.title_font, 32); t.setCharSpace(7); t.textOut(label); c.drawText(t)
-
-    # name + organisation
-    c.setFillColorRGB(*hexc(c, "#10301c"))
-    y = cy + 58 + 50
-    for l in wrap(c, p["name"], "Helvetica-Bold", 33, W - 70, 2):
-        c.setFont("Helvetica-Bold", 33); c.drawCentredString(CX, Y(y), l); y += 38
-    if p.get("org"):
-        c.setFillColorRGB(*hexc(c, "#52665a")); c.setFont("Helvetica", 18)
-        for l in wrap(c, p["org"], "Helvetica", 18, W - 90, 1):
-            c.drawCentredString(CX, Y(y), l)
-        y += 24
-
-    # QR code
-    q, pad = 250, 26
-    qx, qy = (W - q) / 2, y + pad + 6
-    c.setFillColorRGB(1, 1, 1); c.setStrokeColorRGB(*hexc(c, "#c4e08f")); c.setLineWidth(2.5)
-    c.roundRect(qx - pad, Y(qy + q + pad), q + pad * 2, q + pad * 2, 18, stroke=1, fill=1)
+def draw_qr(c, data):
+    q = 300
+    qx, qy = (bx_center() - q / 2), 884  # top-left in design px
     qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=0, box_size=1)
-    qr.add_data(p["code"]); qr.make(fit=True)
-    m = qr.get_matrix(); n = len(m)
-    cell = q // n; off = (q - cell * n) / 2
-    c.setFillColorRGB(*hexc(c, "#0b3d1f"))
+    qr.add_data(data)
+    qr.make(fit=True)
+    m = qr.get_matrix()
+    n = len(m)
+    cell = q / n
+    c.setFillColorRGB(*hexc(QR_INK))
     for r in range(n):
         for k in range(n):
             if m[r][k]:
-                c.rect(qx + off + k * cell, Y(qy + off + (r + 1) * cell), cell, cell, stroke=0, fill=1)
+                # slight overlap avoids hairline gaps between modules
+                c.rect(qx + k * cell - 0.15, PX_H - (qy + (r + 1) * cell) - 0.15, cell + 0.3, cell + 0.3, stroke=0, fill=1)
 
-    iy = qy + q + pad + 40
-    mono = "Courier-Bold"
-    c.setFillColorRGB(*hexc(c, "#10301c")); c.setFont(mono, fit(c, p["code"], mono, 29, W - 60))
-    c.drawCentredString(CX, Y(iy), p["code"])
-    c.setFillColorRGB(*hexc(c, "#52665a")); c.setFont("Helvetica", 15)
-    prefix = f"Pass {p['n']} of {p['of']}  ·  " if p["of"] > 1 else ""
-    c.drawCentredString(CX, Y(iy + 28), prefix + "Valid for this person only · Show at the desk")
 
-    # footer
-    fy = H - 84
-    gradient_rect(c, 0, 0, W, 84, "#d3e9a9", "#eef6d8")
-    c.setFillColorRGB(*hexc(c, GD)); c.setFont("Helvetica-Bold", 15)
-    c.drawCentredString(CX, Y(fy + 30), "Day 1 · 11 Dec, 10:00 AM      Day 2 · 12 Dec, 10:30 AM")
-    c.setFillColorRGB(*hexc(c, NAVY)); c.setFont("Helvetica-Bold", 13)
-    c.drawCentredString(CX, Y(fy + 52), "Venue: Conference Hall, UCCIL, Bhubaneswar")
-    strip(H - 12, 12, 330, 312)
+def bx_center():
+    return (314 + 705) / 2
+
+
+def draw_note(c, art, p):
+    """'Pass 2 of 2 | Valid for this person only | Show at the desk' with green separators."""
+    parts = []
+    if p["of"] > 1:
+        parts.append(f"Pass {p['n']} of {p['of']}")
+    parts += ["Valid for this person only", "Show at the desk"]
+    size = 27
+    gap = 30
+    sep_w = 3
+    total = lambda s: sum(text_w(t, art.f_reg, s) for t in parts) + (len(parts) - 1) * (gap * 2 + sep_w)
+    while size > 14 and total(size) > PX_W - 80:
+        size -= 0.5
+    x = CX - total(size) / 2
+    base = 1317
+    c.setFont(art.f_reg, size)
+    for i, t in enumerate(parts):
+        c.setFillColorRGB(*hexc(GREY))
+        c.drawString(x, PX_H - base, t)
+        x += text_w(t, art.f_reg, size)
+        if i < len(parts) - 1:
+            x += gap
+            c.setFillColorRGB(*hexc(SEP))
+            c.rect(x, PX_H - (base + 8), sep_w, 32, stroke=0, fill=1)
+            x += sep_w + gap
+
+
+def draw_pass(c, p, art):
+    c.saveState()
+    c.scale(SCALE, SCALE)
+
+    # 1) artwork
+    c.drawImage(art.background(p["category"]), 0, 0, PX_W, PX_H)
+    draw_category_badge(c, art, p["category"])
+
+    # 2) name (1 line at full size, otherwise up to 2 smaller lines) + organisation
+    name_font = art.f_bold
+    max_w = 800
+    c.setFillColorRGB(*hexc(INK))
+    if text_w(p["name"], name_font, 64) <= max_w or len(p["name"].split()) < 2:
+        lines = [p["name"]]
+        size = fit(p["name"], name_font, 64, max_w)
+        name_base, gap, org_y, org_size_max = 792, 0, 840, 38
+    else:
+        size = 52
+        lines = wrap(p["name"], name_font, size, max_w, 3)
+        while len(lines) > 2 or (len(lines) == 2 and max(text_w(l, name_font, size) for l in lines) > max_w):
+            size -= 2
+            lines = wrap(p["name"], name_font, size, max_w, 3)
+            if size <= 36:
+                lines = wrap(p["name"], name_font, size, max_w, 2)
+                break
+        if len(lines) == 1:
+            size = fit(lines[0], name_font, 64, max_w)
+            name_base, gap, org_y, org_size_max = 792, 0, 840, 38
+        else:
+            name_base, gap, org_y, org_size_max = 752, 56, 850, 32
+    c.setFont(name_font, size)
+    for i, line in enumerate(lines):
+        c.drawCentredString(CX, PX_H - (name_base + i * gap), line)
+
+    org = clean(p.get("org", ""))
+    if org:
+        org_line = wrap(org, art.f_med, org_size_max, 760, 1)[0]
+        osize = fit(org_line, art.f_med, org_size_max, 760)
+        c.setFillColorRGB(*hexc(GREY))
+        c.setFont(art.f_med, osize)
+        c.drawCentredString(CX, PX_H - org_y, org_line)
+
+    # 3) QR
+    draw_qr_frame(c)
+    draw_qr(c, p["code"])
+
+    # 4) code pill
+    px0, px1, py0, py1 = 208, 815, 1222, 1278
+    c.setFillColorRGB(*hexc(PILL))
+    c.roundRect(px0, PX_H - py1, px1 - px0, py1 - py0, (py1 - py0) / 2, stroke=0, fill=1)
+    csize = fit(p["code"], art.f_bold, 42, (px1 - px0) - 60)
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont(art.f_bold, csize)
+    c.drawCentredString(CX, PX_H - (1250 + csize * 0.34), p["code"])
+
+    # 5) note line
+    draw_note(c, art, p)
     c.restoreState()
 
 
@@ -352,9 +404,7 @@ def main():
 
     out = a.out or f"{a.category.lower()}-passes.pdf"
     art = Art(a.assets)
-    if not art.photo:
-        print("Note: assets/brochure-cover-hero.jpg not found, using a plain band. Use --assets to point at your assets folder.")
-    c = rl_canvas.Canvas(out, pagesize=(W, H))
+    c = rl_canvas.Canvas(out, pagesize=(PAGE_W, PAGE_H))
     c.setTitle(f"Farming in Odisha 2.0 - {a.category} passes")
     for p in items:
         draw_pass(c, p, art)

@@ -816,12 +816,12 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
  <div class="regstats card reveal" id="regStats" hidden aria-live="polite">
   <div class="rs-h">
    <div><span class="rs-live"><i></i>Live</span><h2>Registered so far</h2></div>
-   <div class="rs-total"><b id="rsTotal">0</b><span>people registered</span></div>
+   <div class="rs-total"><b id="rsTotal">0</b><span>registered</span></div>
   </div>
   <div class="rs-grid">
    <div class="rs c-guest"><span class="ic"><svg class="i"><use href="#i-star"/></svg></span><b data-rc="Guest">0</b><span>Guests</span><span class="bar"><i data-rb="Guest"></i></span></div>
    <div class="rs c-visitor"><span class="ic"><svg class="i"><use href="#i-users"/></svg></span><b data-rc="Visitor">0</b><span>Visitors</span><span class="bar"><i data-rb="Visitor"></i></span></div>
-   <div class="rs c-startup"><span class="ic"><svg class="i"><use href="#i-rocket"/></svg></span><b data-rc="Startup">0</b><span>Startups</span><span class="bar"><i data-rb="Startup"></i></span></div>
+   <div class="rs c-startup"><span class="ic"><svg class="i"><use href="#i-rocket"/></svg></span><b data-rc="Startup">0</b><span>Startups (companies)</span><span class="bar"><i data-rb="Startup"></i></span></div>
   </div>
   <p class="rs-note" id="rsNote">Counts update automatically.</p>
  </div>
@@ -1430,7 +1430,9 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
    .catch(function(){});
  }
  // after a successful registration, count it straight away, then re-check the sheet
- function bumpCounts(rec){var n=rec.visitor2?2:1;RC.total+=n;RC.byCategory[rec.category]=(RC.byCategory[rec.category]||0)+n;if(rcShown)paintCounts();setTimeout(loadCounts,4000)}
+ function bumpCounts(rec){ // Startups count companies, not people, so the server's number is the source of truth
+  if(rec.category!=='Startup'){var n=rec.visitor2?2:1;RC.total+=n;RC.byCategory[rec.category]=(RC.byCategory[rec.category]||0)+n;if(rcShown)paintCounts()}
+  setTimeout(loadCounts,rec.category==='Startup'?1200:4000)}
  loadCounts();setInterval(function(){if(!document.hidden)loadCounts()},60000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)loadCounts()});
  $('#yr').textContent=new Date().getFullYear();
