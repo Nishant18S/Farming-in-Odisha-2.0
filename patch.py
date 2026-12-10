@@ -9,11 +9,17 @@ CSS = r"""
 .dd .chv{transform:rotate(90deg);transition:transform .25s}
 .dd.open .chv,.dd.open .dd-btn:hover .chv{transform:rotate(-90deg)}
 .dd-btn:hover .chv{transform:rotate(90deg)}
-.dd-menu{position:absolute;left:0;top:calc(100% + 8px);min-width:230px;z-index:40;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 44px rgba(15,61,34,.2);padding:6px;display:none}
+.dd-menu{position:absolute;left:0;top:calc(100% + 8px);min-width:240px;z-index:40;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 44px rgba(15,61,34,.2);padding:6px;display:none}
 .dd.open .dd-menu{display:block;animation:regin .2s ease-out}
 .dd-menu>*{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;border-radius:10px;background:none;font:inherit;font-size:.92rem;font-weight:600;color:var(--gd);text-decoration:none;cursor:pointer;text-align:left}
 .dd-menu>*:hover,.dd-menu>*:focus-visible{background:var(--bg2);outline:0}
 .dd-menu .i{color:var(--g1)}
+/* dropdown fixes: hero opens upward, hover bridge */
+.hero .dd-menu{top:auto;bottom:calc(100% + 8px)}
+.hero .dd{z-index:50}
+.hero .cta,.hero .cta-sub{position:relative;z-index:5}
+.dd-menu:before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}
+.hero .dd-menu:before{top:auto;bottom:-12px}
 /* PDF reader */
 .pdfv{position:fixed;inset:0;z-index:130;display:none;flex-direction:column;background:rgba(10,30,18,.94);backdrop-filter:blur(4px)}
 .pdfv.open{display:flex}
@@ -28,7 +34,7 @@ CSS = r"""
 .pdfv-msg a{color:#ffb35c;font-weight:700}
 @media(max-width:600px){
  .dd,.dd .dd-btn{width:100%}
- .dd-menu{left:0;right:0}
+ .dd-menu,.hero .dd-menu{left:0;right:0}
  .pdfv-bar{gap:6px}
  .pdfv-bar .lbl{display:none}
  .pdfv-body{padding:10px 6px 24px}
@@ -67,6 +73,15 @@ JS = r"""
   if(o){d.classList.add('open');b.setAttribute('aria-expanded','true')}})});
  document.addEventListener('click',function(e){if(!e.target.closest('.dd'))closeDD()});
  $$('.dd-menu a').forEach(function(a){a.addEventListener('click',closeDD)});
+ // open on hover for mouse devices, tap/click for touch
+ var hov=window.matchMedia('(hover:hover) and (pointer:fine)');
+ $$('.dd').forEach(function(d){
+  var b=$('.dd-btn',d),tm;
+  function show(){closeDD();d.classList.add('open');b.setAttribute('aria-expanded','true')}
+  d.addEventListener('mouseenter',function(){if(!hov.matches)return;clearTimeout(tm);show()});
+  d.addEventListener('mouseleave',function(){if(!hov.matches)return;tm=setTimeout(closeDD,180)});
+  b.addEventListener('click',function(e){if(!hov.matches)return;e.stopImmediatePropagation();e.stopPropagation();show()},true);
+ });
  function pdfMsg(){pbody.innerHTML='<div class="pdfv-msg">Could not display the brochure here. <a href="'+PDF_URL+'" target="_blank" rel="noopener">Open the PDF</a> or <a href="'+PDF_URL+'" download>download it</a>.</div>'}
  function loadPdfJs(){return new Promise(function(res,rej){
   if(window.pdfjsLib)return res();
