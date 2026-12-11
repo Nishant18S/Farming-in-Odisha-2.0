@@ -1277,12 +1277,20 @@ h1,h2,.brand strong,.ld-title{letter-spacing:-.015em}
   if(mob.length===12&&mob.slice(0,2)==='91')mob=mob.slice(2);
   if(mob&&mob.length!==10){regErr('Enter a valid 10-digit mobile number, or leave it blank.');return}
   if(!REG_URL||REG_URL.indexOf('PASTE')===0){regErr('Online registration is not connected yet. Please call +91 94370 03344.');return}
-  var rec={id:newRegId(),category:cat.value,email:rf.email.value.trim(),org:rf.org.value.trim(),visitor1:rf.visitor1.value.trim(),visitor2:rf.visitor2.value.trim(),mobile:mob,at:new Date().toISOString()};
+  window._pendingId=window._pendingId||newRegId();
+  var rec={id:window._pendingId,category:cat.value,email:rf.email.value.trim(),org:rf.org.value.trim(),visitor1:rf.visitor1.value.trim(),visitor2:rf.visitor2.value.trim(),mobile:mob,at:new Date().toISOString()};
   var body=new URLSearchParams({id:rec.id,category:rec.category,email:rec.email,org:rec.org,visitor1:rec.visitor1,visitor2:rec.visitor2,mobile:rec.mobile});
   rbtn.disabled=true;rbtn.classList.add('busy');
-  fetch(REG_URL,{method:'POST',body:body,mode:'no-cors'})
-   .then(function(){savePass(rec);rf.reset();syncCategory();showPass(rec);bumpCounts(rec)})
-   .catch(function(){regErr('Network problem. Please check your connection and try again.')})
+  fetch(REG_URL,{method:'POST',body:body})
+   .then(function(r){return r.json()})
+   .then(function(j){
+     if(!j||!j.ok)throw new Error((j&&j.error)||'server did not confirm');
+     rec.id=j.id;window._pendingId=null;
+     savePass(rec);rf.reset();syncCategory();showPass(rec);bumpCounts(rec);
+   })
+   .catch(function(e){
+     regErr('Your registration was NOT saved, so no pass was issued. Please try again or call +91 94370 03344. ('+e.message+')');
+   })
    .then(function(){rbtn.disabled=false;rbtn.classList.remove('busy')});
  });
   // ---------- category: adjusts the organisation field ----------
