@@ -3,5 +3,5 @@
 // IMPORTANT: after changing this URL, also change the ?v=... number where index.html and desk.html
 // load config.js (search for "config.js?v="), so phones and browsers stop using the old copy.
 window.APP_CONFIG = {
-  REG_URL: "https://script.google.com/macros/s/AKfycbwslx9nLom754wZ3IaP1XE5aMmGARI3VeGqT3gMIzod17Gpkx3hB56QL2rvnBf50DCXoA/exec"
+  REG_URL: "https://script.google.com/macros/s/AKfycbyLQswFfT2Zi579no8CiTwsEku7felwS7AnKmKjHnUR2YS0PptknMA9ZB2VGx7gASwn-w/exec"
 };

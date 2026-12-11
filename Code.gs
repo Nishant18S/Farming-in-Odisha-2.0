@@ -31,7 +31,7 @@
  * (The web app URL stays the same, so config.js does not need to change.)
  */
 
-const VERSION = 'v3.1-2026-12-11';
+const VERSION = 'v3.3-2026-12-11';
 const SHEET_NAME = 'Registrations';
 const ID_PREFIX = 'FARMODISHA'; // must match ID_PREFIX in index.html
 const ID_RE = /^(?:FARMODISHA|FIO26)-[A-Z0-9]{6}$/; // FIO26 kept for early test registrations
@@ -427,7 +427,26 @@ function deskGet_(p) {
   }
 }
 
-/** Reads every registrations tab: one entry per row that has an ID. */
+/**
+ * Gives a reader for one sheet row. Normal rows are read by header name. A row whose ID is not
+ * under "Registration ID" (saved by the old script after columns were moved) is read in the
+ * fixed HEADERS order, starting one column left of where its ID sits.
+ */
+function rowView_(v, cols) {
+  if (cols.registrationid && ID_RE.test(normId_(v[cols.registrationid - 1]))) {
+    return function (k) { return cols[k] ? v[cols[k] - 1] : ''; };
+  }
+  for (let c = 0; c < v.length; c++) {
+    if (ID_RE.test(normId_(v[c]))) {
+      const base = c - 1, idx = {};
+      HEADERS.forEach(function (h, i) { idx[key_(h)] = base + i; });
+      return function (k) { const i = idx[k]; return i >= 0 && i < v.length ? v[i] : ''; };
+    }
+  }
+  return null;
+}
+
+/** Reads every registrations tab: one entry per row that has an ID (shifted rows included). */
 function allRows_() {
   const out = [];
   regSheets_().forEach(function (sh) {
@@ -435,10 +454,9 @@ function allRows_() {
     const last = sh.getLastRow();
     if (last < 2) return;
     sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues().forEach(function (v) {
-      const get = function (k) { return cols[k] ? v[cols[k] - 1] : ''; };
-      const id = normId_(get('registrationid'));
-      if (!id) return;
-      out.push({ id: id, get: get });
+      const get = rowView_(v, cols);
+      if (!get) return;
+      out.push({ id: normId_(get('registrationid')), get: get });
     });
   });
   return out;
@@ -602,7 +620,7 @@ function visitorSheet_() {
  * Select "selfTest" in the editor toolbar and press Run. It checks the sheet, counts the
  * registrations, and looks up the ID in TEST_ID. Nothing is changed except adding missing headers.
  */
-const TEST_ID = 'FARMODISHA-FBP9DD';
+const TEST_ID = 'FARMODISHA-CAKU4C';
 function selfTest() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   console.log('Version: ' + VERSION);
@@ -617,4 +635,93 @@ function selfTest() {
   const f = findReg_(normId_(TEST_ID));
   console.log(TEST_ID + ': ' + (f ? 'FOUND in tab "' + f.sheet.getName() + '" row ' + f.row + (f.shifted ? ' (shifted columns)' : '') : 'NOT FOUND in this spreadsheet'));
   console.log('Web app URL of this deployment: ' + ScriptApp.getService().getUrl());
+}
+
+
+/* =====================  Repair shifted rows (run once from the editor)  ===================== */
+/**
+ * Select "fixShiftedRows" and press Run. It first copies the Registrations tab to a backup tab,
+ * then moves every row that the old script saved into the wrong columns back under the right
+ * headers. Rows that are already correct are not touched.
+ */
+function fixShiftedRows() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getSheet_();
+    const cols = ensureHeaders_(sheet);
+    const last = sheet.getLastRow();
+    if (last < 2) { console.log('No rows.'); return; }
+    const width = sheet.getLastColumn();
+    const data = sheet.getRange(2, 1, last - 1, width).getValues();
+    let fixed = 0;
+    const out = data.map(function (v) {
+      if (ID_RE.test(normId_(v[cols.registrationid - 1]))) return v;     // already correct
+      const get = rowView_(v, cols);
+      if (!get) return v;                                                 // empty / unknown row
+      const row = new Array(width).fill('');
+      HEADERS.forEach(function (h) { const k = key_(h); if (cols[k]) row[cols[k] - 1] = get(k); });
+      fixed++;
+      return row;
+    });
+    if (!fixed) { console.log('Nothing to fix: every row is already under the right headers.'); return; }
+    sheet.copyTo(SpreadsheetApp.getActiveSpreadsheet())
+      .setName(SHEET_NAME + ' backup ' + Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd-MMM HH:mm'));
+    sheet.getRange(2, 1, out.length, width).setValues(out);
+    SpreadsheetApp.flush();
+    CacheService.getScriptCache().remove('public_counts');
+    console.log('Fixed ' + fixed + ' row(s). A backup tab was made first.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+/* =====================  Merge registrations from the other spreadsheet  ===================== */
+/**
+ * Some browsers sent registrations to an OLD Apps Script copy, which saved them in another
+ * spreadsheet. To copy them here:
+ *   1. Open that other spreadsheet (search Google Drive for a pass ID such as CAKU4C) and copy its URL.
+ *   2. Paste the URL between the quotes below, save, choose "mergeOtherSheet" and press Run.
+ * Only IDs that are not already here are copied (check-in times included). Safe to run again.
+ */
+const OTHER_SHEET_URL = '';
+function mergeOtherSheet() {
+  if (!OTHER_SHEET_URL) throw new Error('Paste the other spreadsheet URL into OTHER_SHEET_URL first.');
+  const src = SpreadsheetApp.openByUrl(OTHER_SHEET_URL);
+  if (src.getId() === SpreadsheetApp.getActiveSpreadsheet().getId()) throw new Error('That is this same spreadsheet.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const dest = getSheet_();
+    const dcols = ensureHeaders_(dest);
+    const have = {};
+    allRows_().forEach(function (r) { have[r.id] = true; });
+    const width = Math.max(dest.getLastColumn(), HEADERS.length);
+    const add = [];
+    src.getSheets().forEach(function (sh) {
+      if (sh.getName() === VISITOR_SHEET || sh.getLastRow() < 2) return;
+      const cols = headerMap_(sh);
+      sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(sh.getLastColumn(), 1)).getValues().forEach(function (v) {
+        const get = rowView_(v, cols);
+        if (!get) return;
+        const id = normId_(get('registrationid'));
+        if (!ID_RE.test(id) || have[id]) return;
+        have[id] = true;
+        const row = new Array(width).fill('');
+        HEADERS.forEach(function (h) { const k = key_(h); if (dcols[k]) row[dcols[k] - 1] = k === 'registrationid' ? id : get(k); });
+        add.push(row);
+      });
+    });
+    if (!add.length) { console.log('Nothing new: every registration there is already here.'); return; }
+    const start = dest.getLastRow() + 1;
+    const need = start + add.length - 1 - dest.getMaxRows();
+    if (need > 0) dest.insertRowsAfter(dest.getMaxRows(), need);
+    dest.getRange(start, 1, add.length, width).setValues(add);
+    SpreadsheetApp.flush();
+    CacheService.getScriptCache().remove('public_counts');
+    console.log('Copied ' + add.length + ' registration(s): ' + add.map(function (r) { return r[dcols.registrationid - 1]; }).join(', '));
+  } finally {
+    lock.releaseLock();
+  }
 }
