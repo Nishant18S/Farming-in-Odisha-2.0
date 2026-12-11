@@ -361,7 +361,7 @@ select{height:46px;padding:0 12px;border-radius:14px;border:1.5px solid var(--li
  <p class="foot">Farming in Odisha 2.0 · Conference Hall, UCCIL, Bhubaneswar · Event tech by Green Mandideals</p>
 </main>
 
-<script src="config.js"></script>
+<script src="config.js?v=20261211-2340"></script>
 <script>
 (function(){
  'use strict';
@@ -545,7 +545,7 @@ select{height:46px;padding:0 12px;border-radius:14px;border:1.5px solid var(--li
     if(d.error==='bad_pin'){$('#lockBtn').click();$('#gateErr').textContent='The desk PIN changed. Enter the new PIN.';return}
     render(STATES[d.error]?d.error:'error',d,code,d.message||d.error);
    })
-   .catch(function(e){render('error',null,code,'Network problem: '+e.message+'. Try again.')})
+   .catch(function(e){render('error',null,code,'Cannot reach the registration server (…'+API.replace(/\/exec.*$/,'').slice(-6)+'). Check the internet, then reload this page. If it keeps failing, the Apps Script deployment needs fixing.')})
    .then(function(){busy=false;$('#result').style.opacity=''});
  }
  $('#manual').addEventListener('submit',function(e){e.preventDefault();var v=$('#code').value;$('#code').value='';verify(v,false,true);$('#code').focus()});
